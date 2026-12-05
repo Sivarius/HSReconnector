@@ -42,6 +42,12 @@ public partial class OverlayWindow : Window
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         InitializeComponent();
         SourceInitialized += OnSourceInitialized;
+
+        // Force HWND creation now (still hidden): the DPI transform from
+        // PresentationSource must exist before ApplyPositionFromSettings computes
+        // the default spot — otherwise scaled displays (125-150%) get raw physical
+        // pixels and the button lands off-target/off-screen.
+        _ = new WindowInteropHelper(this).EnsureHandle();
     }
 
     private static Brush Frozen(string hex)
@@ -86,11 +92,31 @@ public partial class OverlayWindow : Window
             {
                 ApplyPositionFromSettings();
                 Show();
+                AppLog.Info($"оверлей показан: {Left:0.#},{Top:0.#} (сервер={snapshot.Endpoint}, " +
+                            $"est={snapshot.EstablishedConnections}, режим={snapshot.SceneMode})");
             }
+
+            ReassertTopmost();
         }
         else if (IsVisible)
         {
             Hide();
+            AppLog.Info($"оверлей скрыт (сервер={snapshot.Endpoint?.ToString() ?? "—"}, " +
+                        $"est={snapshot.EstablishedConnections}, режим={snapshot.SceneMode})");
+        }
+    }
+
+    /// <summary>
+    /// Borderless-topmost games re-assert their own topmost on focus/resize and can
+    /// cover us; re-assert ours on every 2 s poll (idempotent, no activation).
+    /// </summary>
+    private void ReassertTopmost()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            _ = Win32.SetWindowPos(hwnd, Win32.HWND_TOPMOST, 0, 0, 0, 0,
+                Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
         }
     }
 
