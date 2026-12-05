@@ -153,22 +153,27 @@ public partial class OverlayWindow : Window
 
     /// <summary>
     /// Hearthstone window rect (class UnityWndClass, physical px) converted to DIPs; fallback:
-    /// primary work area. Default: right edge minus 190 px, top plus 90 px.
+    /// primary work area. Default: bottom-LEFT of the game window — the spot the user marked
+    /// on the screenshot (square at ~15% width, ~75% height, over the left play-history panel).
+    /// Button center lands at ~(200+84, bottom-290+20) = (284, 810) on a 1920x1080 window.
     /// </summary>
     private (double Left, double Top) ComputeDefaultPosition()
     {
+        const double leftMarginDip = 200;
+        const double bottomGapDip = 290; // button height (40) + ~250 gap above the window bottom
+
         var hwnd = Win32.FindWindow(Win32.HearthstoneWindowClassName, null);
         if (hwnd != IntPtr.Zero && Win32.GetWindowRect(hwnd, out var rect) && rect.Width > 0 && rect.Height > 0)
         {
             var source = PresentationSource.FromVisual(this);
             var fromDevice = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-            var rightDip = rect.Right * fromDevice.M11;
-            var topDip = rect.Top * fromDevice.M22;
-            return (rightDip - 190, topDip + 90);
+            var leftDip = rect.Left * fromDevice.M11;
+            var bottomDip = rect.Bottom * fromDevice.M22;
+            return (leftDip + leftMarginDip, bottomDip - bottomGapDip);
         }
 
         var workArea = SystemParameters.WorkArea;
-        return (workArea.Right - 190, workArea.Top + 90);
+        return (workArea.Left + leftMarginDip, workArea.Bottom - bottomGapDip);
     }
 
     private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
