@@ -56,6 +56,12 @@
             <Setter Property="Padding" Value="6,4"/>
             <Setter Property="CaretBrush" Value="#E6E8EB"/>
         </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#E6E8EB"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
         <Style TargetType="{x:Type controls:SwitchToggle}">
             <Setter Property="Foreground" Value="#E6E8EB"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -139,13 +145,14 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="LanguageLabel" Grid.Column="0" Style="{StaticResource MutedText}"/>
-                <ComboBox x:Name="LanguageCombo" Grid.Column="1" SelectedIndex="0"
-                          SelectionChanged="OnLanguageComboChanged"
-                          Background="#0F1115" Foreground="#E6E8EB" BorderBrush="#23272F"
-                          FontFamily="Segoe UI" FontSize="12" Width="160" HorizontalAlignment="Left">
-                    <ComboBoxItem Content="English"/>
-                    <ComboBoxItem Content="Русский"/>
-                </ComboBox>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <RadioButton x:Name="LanguageEnglish" GroupName="Language" Content="English"
+                                 Checked="OnLanguageRadioChanged" Margin="0,0,16,0"
+                                 VerticalAlignment="Center"/>
+                    <RadioButton x:Name="LanguageRussian" GroupName="Language" Content="Русский"
+                                 Checked="OnLanguageRadioChanged"
+                                 VerticalAlignment="Center"/>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -189,23 +196,18 @@
         <!-- Update -->
         <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
                 CornerRadius="8" Padding="12" Margin="0,12,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="170"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="VersionLabel" Style="{StaticResource MutedText}"/>
-                    <TextBlock x:Name="VersionText" Margin="6,0,0,0" Text="…"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="CheckNowButton" Click="OnCheckNow"/>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="VersionLabel" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="VersionText" Margin="6,0,0,0" Text="…" VerticalAlignment="Center"/>
+                    <Button x:Name="CheckNowButton" Margin="12,0,0,0" Click="OnCheckNow" VerticalAlignment="Center"/>
                     <Button x:Name="OpenReleaseButton" Margin="8,0,0,0"
-                            Click="OnOpenRelease" Visibility="Collapsed"/>
-                    <TextBlock x:Name="UpdateStatusText" Margin="10,0,0,0"
-                               VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+                            Click="OnOpenRelease" Visibility="Collapsed" VerticalAlignment="Center"/>
                 </StackPanel>
-            </Grid>
+                <!-- Full-width status line; wraps instead of being clipped by the fixed window width. -->
+                <TextBlock x:Name="UpdateStatusText" Margin="0,6,0,0"
+                           TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+            </StackPanel>
         </Border>
 
         <!-- Buttons row -->

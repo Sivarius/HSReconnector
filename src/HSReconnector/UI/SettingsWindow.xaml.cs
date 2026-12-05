@@ -73,7 +73,14 @@ public partial class SettingsWindow : Window
         }
 
         _suppressLanguageEvents = true;
-        LanguageCombo.SelectedIndex = Localization.Parse(_settings.Language) == AppLanguage.Russian ? 1 : 0;
+        if (Localization.Parse(_settings.Language) == AppLanguage.Russian)
+        {
+            LanguageRussian.IsChecked = true;
+        }
+        else
+        {
+            LanguageEnglish.IsChecked = true;
+        }
         _suppressLanguageEvents = false;
 
         ApplyLanguage();
@@ -130,14 +137,14 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OnLanguageComboChanged(object sender, SelectionChangedEventArgs e)
+    private void OnLanguageRadioChanged(object sender, RoutedEventArgs e)
     {
         if (_suppressLanguageEvents || !IsLoaded)
         {
             return;
         }
 
-        var language = LanguageCombo.SelectedIndex == 1 ? AppLanguage.Russian : AppLanguage.English;
+        var language = ReferenceEquals(sender, LanguageRussian) ? AppLanguage.Russian : AppLanguage.English;
         _settings.Language = Localization.ToCode(language);
         _settings.Save();
 

@@ -1,10 +1,10 @@
 # HSReconnector
 
-**[Русская версия](README.ru.md)** · **[Download v1.0.0 (Windows x64, no install)](https://github.com/Sivarius/HSReconnector/releases/latest)**
+**[Русская версия](README.ru.md)** · **[Download the latest release (Windows x64, no install)](https://github.com/Sivarius/HSReconnector/releases/latest)**
 
 A portable Windows app that **reconnects you to your current Hearthstone match in one click** —
-skip queued battle animations (battlecries, shuffles, Yogg…), or recover from a lag spike
-without restarting the game client. Works in every game mode, including Battlegrounds.
+get back into the game instantly after a disconnect or a lag spike, without restarting the game
+client. Works in every game mode, including Battlegrounds.
 
 > Hearthstone Deck Tracker dropped its plugin system on November 30, 2026, which killed the
 > **HDT-Reconnector** plugin. HSReconnector is a standalone successor: no Deck Tracker, no
@@ -24,9 +24,8 @@ without restarting the game client. Works in every game mode, including Battlegr
    (`GetExtendedTcpTable`) and kills it with `SetTcpEntry(MIB_TCP_STATE_DELETE_TCB)`.
    Requires administrator rights (UAC prompt). No injection, no hooks, no game-file
    modification — to the client it looks like an ordinary network blip.
-3. The client auto-reconnects into the running match and fast-forwards all pending
-   animations. The button status returns to ready as soon as the client's reconnect line
-   appears in the log (max 20 s).
+3. The client sees the drop and automatically reconnects into the running match. The button
+   status returns to ready as soon as the client's reconnect line appears in the log (max 20 s).
 
 ## Usage
 
