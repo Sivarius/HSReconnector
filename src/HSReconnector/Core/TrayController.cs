@@ -20,6 +20,7 @@ public sealed class TrayController : IDisposable
     private readonly Icon _readyIcon;
     private readonly Icon _disconnectedIcon;
     private readonly Icon _errorIcon;
+    private string? _pendingUpdateUrl;
     private bool _disposed;
 
     /// <summary>Tray menu: "Реконнект сейчас".</summary>
@@ -79,6 +80,27 @@ public sealed class TrayController : IDisposable
             if (e.Button == MouseButtons.Left)
             {
                 ShowSettingsRequested?.Invoke();
+            }
+        };
+
+        // "A new version is available" balloon: click opens the release page.
+        _notifyIcon.BalloonTipClicked += (_, _) =>
+        {
+            if (_pendingUpdateUrl is { } url)
+            {
+                _pendingUpdateUrl = null;
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = url,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error($"не удалось открыть '{url}'", ex);
+                }
             }
         };
     }
@@ -149,6 +171,21 @@ public sealed class TrayController : IDisposable
         }
 
         _notifyIcon.ShowBalloonTip(3000, title, message, ToolTipIcon.Warning);
+    }
+
+    /// <summary>"New version available" balloon; clicking it opens the release page.</summary>
+    public void ShowUpdateAvailable(Version latestVersion, string releaseUrl)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _pendingUpdateUrl = releaseUrl;
+        _notifyIcon.ShowBalloonTip(6000,
+            Localization.BalloonUpdateTitle,
+            $"{Localization.UiUpdateAvailable(latestVersion)} {Localization.BalloonUpdateBody}",
+            ToolTipIcon.Info);
     }
 
     public void Dispose()

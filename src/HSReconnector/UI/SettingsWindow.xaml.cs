@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
     private readonly HotkeyManager _hotkey;
     private readonly ReconnectController _controller;
     private readonly LogWatcher _logWatcher;
+    private readonly UpdateService _updateService;
     private readonly Action _hsDirectoryChanged;
     private readonly Action _languageChanged;
     private readonly DispatcherTimer _journalFlushingTimer;
@@ -33,7 +34,8 @@ public partial class SettingsWindow : Window
         ReconnectController controller,
         LogWatcher logWatcher,
         Action hsDirectoryChanged,
-        Action languageChanged)
+        Action languageChanged,
+        UpdateService updateService)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _hotkey = hotkey ?? throw new ArgumentNullException(nameof(hotkey));
@@ -41,6 +43,7 @@ public partial class SettingsWindow : Window
         _logWatcher = logWatcher ?? throw new ArgumentNullException(nameof(logWatcher));
         _hsDirectoryChanged = hsDirectoryChanged ?? throw new ArgumentNullException(nameof(hsDirectoryChanged));
         _languageChanged = languageChanged ?? throw new ArgumentNullException(nameof(languageChanged));
+        _updateService = updateService ?? throw new ArgumentNullException(nameof(updateService));
 
         InitializeComponent();
 
@@ -74,6 +77,57 @@ public partial class SettingsWindow : Window
         _suppressLanguageEvents = false;
 
         ApplyLanguage();
+
+        VersionText.Text = _updateService.CurrentVersion.ToString(3);
+        if (_updateService.LastResult is { } lastResult)
+        {
+            ApplyUpdateState(lastResult);
+        }
+
+        _updateService.CheckCompleted += OnUpdateCheckCompleted;
+    }
+
+    private void OnUpdateCheckCompleted(UpdateCheckResult result)
+    {
+        // Raised from a background thread — marshal to the UI thread.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal,
+            () => ApplyUpdateState(result));
+    }
+
+    /// <summary>Paints the update row: failure / newer version (with a link button) / up to date.</summary>
+    private void ApplyUpdateState(UpdateCheckResult result)
+    {
+        if (!result.Succeeded)
+        {
+            UpdateStatusText.Text = Localization.UiCheckFailed;
+            OpenReleaseButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (result is { IsNewerAvailable: true, Info: { } info })
+        {
+            UpdateStatusText.Text = Localization.UiUpdateAvailable(info.Latest);
+            OpenReleaseButton.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UpdateStatusText.Text = Localization.UiUpToDate;
+            OpenReleaseButton.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnCheckNow(object sender, RoutedEventArgs e)
+    {
+        UpdateStatusText.Text = Localization.UiChecking;
+        _ = _updateService.CheckAsync(); // result arrives via CheckCompleted
+    }
+
+    private void OnOpenRelease(object sender, RoutedEventArgs e)
+    {
+        if (_updateService.LastResult?.Info is { } info)
+        {
+            _updateService.OpenReleasePage(info.ReleaseUrl);
+        }
     }
 
     private void OnLanguageComboChanged(object sender, SelectionChangedEventArgs e)
@@ -117,6 +171,10 @@ public partial class SettingsWindow : Window
         ResetOverlayPosButton.Content = Localization.UiResetOverlayPosition;
         OpenAppLogsButton.Content = Localization.UiOpenAppLogs;
         EventLogLabel.Text = Localization.UiEventLog;
+
+        VersionLabel.Text = Localization.UiVersion;
+        CheckNowButton.Content = Localization.UiCheckNow;
+        OpenReleaseButton.Content = Localization.UiOpenRelease;
     }
 
     private void OnJournalLine(string line)
@@ -307,6 +365,7 @@ public partial class SettingsWindow : Window
                 _journalSubscribed = false;
             }
 
+            _updateService.CheckCompleted -= OnUpdateCheckCompleted;
             _journalFlushingTimer.Stop();
             return;
         }

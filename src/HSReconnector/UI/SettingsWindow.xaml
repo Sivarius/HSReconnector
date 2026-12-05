@@ -186,6 +186,28 @@
             </StackPanel>
         </Border>
 
+        <!-- Update -->
+        <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="VersionLabel" Style="{StaticResource MutedText}"/>
+                    <TextBlock x:Name="VersionText" Margin="6,0,0,0" Text="…"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="CheckNowButton" Click="OnCheckNow"/>
+                    <Button x:Name="OpenReleaseButton" Margin="8,0,0,0"
+                            Click="OnOpenRelease" Visibility="Collapsed"/>
+                    <TextBlock x:Name="UpdateStatusText" Margin="10,0,0,0"
+                               VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- Buttons row -->
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>

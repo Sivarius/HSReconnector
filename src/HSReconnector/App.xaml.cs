@@ -24,6 +24,7 @@ public partial class App : Application
     private ReconnectController _controller = null!;
     private HotkeyManager _hotkey = null!;
     private TrayController _tray = null!;
+    private UpdateService _updateService = null!;
     private OverlayWindow? _overlay;
     private SettingsWindow? _settingsWindow;
 
@@ -81,6 +82,11 @@ public partial class App : Application
         _overlay = new OverlayWindow(_settings);
         _overlay.ReconnectRequested += TriggerReconnect;
 
+        // Update check: first try ~10 s after startup, then every 12 h. Failures are silent.
+        _updateService = new UpdateService();
+        _updateService.CheckCompleted += OnUpdateCheckCompleted;
+        _updateService.StartAutomaticChecks(TimeSpan.FromSeconds(10), TimeSpan.FromHours(12));
+
         AppLog.Info($"HSReconnector запущен (hotkey: {_hotkey.CurrentHotkey})");
     }
 
@@ -116,7 +122,7 @@ public partial class App : Application
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settings, _hotkey, _controller, _logWatcher, OnHsDirectoryChanged, OnLanguageChanged);
+            _settingsWindow = new SettingsWindow(_settings, _hotkey, _controller, _logWatcher, OnHsDirectoryChanged, OnLanguageChanged, _updateService);
         }
 
         _settingsWindow.Show();
@@ -128,6 +134,24 @@ public partial class App : Application
     {
         _tray.ApplyLanguage();
         _controller.PollNow(); // forces a snapshot -> the overlay re-renders with new texts
+    }
+
+    /// <summary>Update check finished (background thread): balloon on a newer release.</summary>
+    private void OnUpdateCheckCompleted(UpdateCheckResult result)
+    {
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, () =>
+        {
+            if (result is { Succeeded: true, IsNewerAvailable: true, Info: { } info })
+            {
+                AppLog.Info($"доступна новая версия: {info.Latest} ({info.ReleaseUrl})");
+                _tray.ShowUpdateAvailable(info.Latest, info.ReleaseUrl);
+            }
+            else if (result.Succeeded)
+            {
+                AppLog.Info($"проверка обновлений: актуально (latest на GitHub = {result.Info?.Latest.ToString() ?? "?"})");
+            }
+            // Network failures are logged inside UpdateService — no UI noise.
+        });
     }
 
     /// <summary>HS directory override changed in the settings window: retarget the watcher.</summary>
@@ -217,6 +241,7 @@ public partial class App : Application
         _hotkey.Dispose();
         _logWatcher.Dispose();
         _controller.Dispose();
+        _updateService.Dispose();
 
         try
         {

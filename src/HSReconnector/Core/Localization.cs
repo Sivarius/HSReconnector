@@ -82,4 +82,17 @@ public static class Localization
     public static string UiInvalidFolder =>
         L("The selected folder has no \"Logs\" subfolder. Pick the Hearthstone install root.",
             "В выбранной папке нет подпапки «Logs». Укажите корневую папку установки Hearthstone.");
+
+    // --- update check ---
+    public static string UiVersion => L("Version", "Версия");
+    public static string UiCheckNow => L("Check now", "Проверить сейчас");
+    public static string UiUpToDate => L("You are on the latest version.", "У вас последняя версия.");
+    public static string UiUpdateAvailable(Version latest) =>
+        L($"New version available: {latest}", $"Доступна новая версия: {latest}");
+    public static string UiOpenRelease => L("Open release page", "Открыть страницу релиза");
+    public static string UiCheckFailed => L("Update check failed (network).", "Не удалось проверить обновления (сеть).");
+    public static string UiChecking => L("Checking…", "Проверяю…");
+    public static string BalloonUpdateTitle => L("HSReconnector update", "Обновление HSReconnector");
+    public static string BalloonUpdateBody =>
+        L("Click to open the release page.", "Нажмите, чтобы открыть страницу релиза.");
 }
