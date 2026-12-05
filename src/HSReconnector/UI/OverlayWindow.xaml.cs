@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using HSReconnector.Core;
+using Localization = HSReconnector.Core.Localization;
 using HSReconnector.Native;
 
 namespace HSReconnector.UI;
@@ -15,9 +16,6 @@ namespace HSReconnector.UI;
 /// </summary>
 public partial class OverlayWindow : Window
 {
-    private const string ReadyText = "⟳ РЕКОННЕКТ";
-    private const string DisconnectedText = "ОТКЛЮЧЕНО…";
-
     private static readonly Brush PanelBrush = Frozen("#16191F");
     private static readonly Brush BorderBrushNormal = Frozen("#23272F");
     private static readonly Brush BorderBrushHover = Frozen("#6E8BFF");
@@ -122,7 +120,7 @@ public partial class OverlayWindow : Window
 
     private void ApplyVisuals(bool disconnected)
     {
-        OverlayText.Text = disconnected ? DisconnectedText : ReadyText;
+        OverlayText.Text = disconnected ? Localization.OverlayDisconnected : Localization.OverlayReady;
         RootBorder.Background = PanelBrush;
         RootBorder.BorderBrush = disconnected
             ? BorderBrushDisconnected

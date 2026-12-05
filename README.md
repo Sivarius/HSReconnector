@@ -40,9 +40,10 @@ The button only shows when a match server is known and you're in a match (or the
 is alive). While the client is reconnecting (up to 20 s) the button is locked.
 
 Tray menu: *Reconnect now · Settings · Open game log · Exit*. The settings window (dark,
-RU) has a hotkey editor, overlay on/off, autostart with Windows, and an emergency fallback
-mode (cut the newest Hearthstone TCP connection when the server address is unknown — off by
-default, Battle.net/web ports 443/80/1119 are always excluded).
+**English by default, switchable to Russian live**) has a language selector, a hotkey editor,
+overlay on/off, autostart with Windows, and an emergency fallback mode (cut the newest
+Hearthstone TCP connection when the server address is unknown — off by default,
+Battle.net/web ports 443/80/1119 are always excluded).
 
 ## Known limitations
 

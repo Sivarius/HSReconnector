@@ -17,6 +17,7 @@ public class AppSettingsTests : IDisposable
             OverlayY = 45.5,
             FallbackKill = true,
             AutoStart = true,
+            Language = "ru",
             HsDirectory = @"D:\Games\Hearthstone"
         };
         original.Save(_dir);
@@ -29,6 +30,7 @@ public class AppSettingsTests : IDisposable
         Assert.Equal(45.5, loaded.OverlayY);
         Assert.True(loaded.FallbackKill);
         Assert.True(loaded.AutoStart);
+        Assert.Equal("ru", loaded.Language);
         Assert.Equal(@"D:\Games\Hearthstone", loaded.HsDirectory);
     }
 

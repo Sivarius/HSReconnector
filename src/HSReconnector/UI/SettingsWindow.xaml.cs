@@ -1,8 +1,10 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using HSReconnector.Core;
+using Localization = HSReconnector.Core.Localization;
 
 namespace HSReconnector.UI;
 
@@ -17,24 +19,28 @@ public partial class SettingsWindow : Window
     private readonly ReconnectController _controller;
     private readonly LogWatcher _logWatcher;
     private readonly Action _hsDirectoryChanged;
+    private readonly Action _languageChanged;
     private readonly DispatcherTimer _journalFlushingTimer;
 
     private readonly Queue<string> _pendingJournalLines = new();
     private bool _allowClose;
     private bool _journalSubscribed;
+    private bool _suppressLanguageEvents;
 
     public SettingsWindow(
         AppSettings settings,
         HotkeyManager hotkey,
         ReconnectController controller,
         LogWatcher logWatcher,
-        Action hsDirectoryChanged)
+        Action hsDirectoryChanged,
+        Action languageChanged)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _hotkey = hotkey ?? throw new ArgumentNullException(nameof(hotkey));
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
         _logWatcher = logWatcher ?? throw new ArgumentNullException(nameof(logWatcher));
         _hsDirectoryChanged = hsDirectoryChanged ?? throw new ArgumentNullException(nameof(hsDirectoryChanged));
+        _languageChanged = languageChanged ?? throw new ArgumentNullException(nameof(languageChanged));
 
         InitializeComponent();
 
@@ -62,6 +68,55 @@ public partial class SettingsWindow : Window
             AppLog.LineAppended += OnJournalLine;
             _journalFlushingTimer.Start();
         }
+
+        _suppressLanguageEvents = true;
+        LanguageCombo.SelectedIndex = Localization.Parse(_settings.Language) == AppLanguage.Russian ? 1 : 0;
+        _suppressLanguageEvents = false;
+
+        ApplyLanguage();
+    }
+
+    private void OnLanguageComboChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLanguageEvents || !IsLoaded)
+        {
+            return;
+        }
+
+        var language = LanguageCombo.SelectedIndex == 1 ? AppLanguage.Russian : AppLanguage.English;
+        _settings.Language = Localization.ToCode(language);
+        _settings.Save();
+
+        Localization.Set(language); // this window re-labels itself…
+        ApplyLanguage();
+        _languageChanged();         // …and App relabels the tray + forces an overlay refresh
+        AppLog.Info($"язык интерфейса: {_settings.Language}");
+    }
+
+    /// <summary>Relabels every control of this window from the current Localization language.</summary>
+    private void ApplyLanguage()
+    {
+        LanguageLabel.Text = Localization.UiLanguage;
+        HsPathLabel.Text = Localization.UiHsPath;
+        ServerLabel.Text = Localization.UiServer;
+        ModeLabel.Text = Localization.UiMode;
+        ConnectionLabel.Text = Localization.UiConnection;
+
+        HotkeyLabel.Text = Localization.UiHotkey;
+        ApplyHotkeyButton.Content = Localization.UiApply;
+        HotkeyError.Text = Localization.UiHotkeyTaken;
+
+        OverlayToggle.Content = Localization.UiOverlayToggle;
+        FallbackToggle.Content = Localization.UiFallbackToggle;
+        FallbackHint.Text = Localization.UiFallbackHint;
+        AutoStartToggle.Content = Localization.UiAutoStart;
+        HsDirectoryLabel.Text = Localization.UiHsDirectory;
+        BrowseButton.Content = Localization.UiBrowse;
+        ResetDirButton.Content = Localization.UiReset;
+
+        ResetOverlayPosButton.Content = Localization.UiResetOverlayPosition;
+        OpenAppLogsButton.Content = Localization.UiOpenAppLogs;
+        EventLogLabel.Text = Localization.UiEventLog;
     }
 
     private void OnJournalLine(string line)
@@ -113,7 +168,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        HsPathText.Text = snapshot.InstallDirectory ?? "не найдена";
+        HsPathText.Text = snapshot.InstallDirectory ?? Localization.UiHsNotFound;
         ServerText.Text = snapshot.Endpoint is { } endpoint ? endpoint.ToString() : "—";
         ModeText.Text = snapshot.SceneMode;
         ConnectionText.Text = $"{snapshot.EstablishedConnections} ESTAB";
@@ -121,22 +176,22 @@ public partial class SettingsWindow : Window
         if (snapshot.HasLastError)
         {
             StatusDot.Fill = (SolidColorBrush)FindResource("Brush.Danger");
-            StatusDot.ToolTip = "ошибка последнего реконнекта — смотри журнал";
+            StatusDot.ToolTip = Localization.UiDotError;
         }
         else if (snapshot.Endpoint is not null && snapshot.IsReconnectAvailable)
         {
             StatusDot.Fill = (SolidColorBrush)FindResource("Brush.Success");
-            StatusDot.ToolTip = "в игре — реконнект доступен";
+            StatusDot.ToolTip = Localization.UiDotReady;
         }
         else if (snapshot.Endpoint is not null)
         {
             StatusDot.Fill = (SolidColorBrush)FindResource("Brush.Accent");
-            StatusDot.ToolTip = "адрес сервера получен, ждём матч";
+            StatusDot.ToolTip = Localization.UiDotEndpoint;
         }
         else
         {
             StatusDot.Fill = (SolidColorBrush)FindResource("Brush.Muted");
-            StatusDot.ToolTip = "игра не найдена";
+            StatusDot.ToolTip = Localization.UiDotIdle;
         }
     }
 
@@ -180,7 +235,7 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
-            Description = "Выберите папку установки Hearthstone (с подпапкой Logs)",
+            Description = Localization.UiPickFolder,
             UseDescriptionForTitle = true,
             ShowNewFolderButton = false
         };
@@ -199,8 +254,7 @@ public partial class SettingsWindow : Window
         var chosen = dialog.SelectedPath;
         if (!HearthstoneLocator.IsValidInstallDirectory(chosen))
         {
-            MessageBox.Show(this,
-                $"В выбранной папке нет подпапки «Logs».\nУкажите корневую папку установки Hearthstone.",
+            MessageBox.Show(this, Localization.UiInvalidFolder,
                 "HSReconnector", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

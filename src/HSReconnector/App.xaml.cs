@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Threading;
 using HSReconnector.Core;
 using HSReconnector.UI;
+using Localization = HSReconnector.Core.Localization;
 
 namespace HSReconnector;
 
@@ -31,17 +32,19 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
+        // Language must be applied before any UI (also before the "already running" box).
+        _settings = AppSettings.Load();
+        Localization.Set(Localization.Parse(_settings.Language));
+
         _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out var createdNew);
         if (!createdNew)
         {
             AppLog.Warn("приложение уже запущено — выходим");
-            MessageBox.Show("Приложение уже запущено", "HSReconnector",
+            MessageBox.Show(Localization.AlreadyRunning, "HSReconnector",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown(1);
             return;
         }
-
-        _settings = AppSettings.Load();
 
         // The controller is thread-safe (internal gate) and consumes watcher events
         // directly; everything UI-facing is marshalled through the dispatcher.
@@ -113,11 +116,18 @@ public partial class App : Application
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settings, _hotkey, _controller, _logWatcher, OnHsDirectoryChanged);
+            _settingsWindow = new SettingsWindow(_settings, _hotkey, _controller, _logWatcher, OnHsDirectoryChanged, OnLanguageChanged);
         }
 
         _settingsWindow.Show();
         _settingsWindow.Activate();
+    }
+
+    /// <summary>Language switched in the settings window: propagate to tray + overlay immediately.</summary>
+    private void OnLanguageChanged()
+    {
+        _tray.ApplyLanguage();
+        _controller.PollNow(); // forces a snapshot -> the overlay re-renders with new texts
     }
 
     /// <summary>HS directory override changed in the settings window: retarget the watcher.</summary>
@@ -147,7 +157,7 @@ public partial class App : Application
         }
         else
         {
-            _tray.ShowBalloon("HSReconnector", "Лог игры пока не найден");
+            _tray.ShowBalloon("HSReconnector", Localization.BalloonGameLogNotFound);
         }
     }
 

@@ -11,11 +11,11 @@ namespace HSReconnector.Core;
 /// </summary>
 public sealed class TrayController : IDisposable
 {
-    private const string TooltipWaiting = "HSReconnector — ожидание игры";
-
     private readonly NotifyIcon _notifyIcon;
     private readonly ToolStripMenuItem _reconnectItem;
+    private readonly ToolStripMenuItem _settingsItem;
     private readonly ToolStripMenuItem _openLogItem;
+    private readonly ToolStripMenuItem _exitItem;
     private readonly Icon _waitingIcon;
     private readonly Icon _readyIcon;
     private readonly Icon _disconnectedIcon;
@@ -49,28 +49,28 @@ public sealed class TrayController : IDisposable
             ForeColor = Color.FromArgb(0xFF, 0xE6, 0xE8, 0xEB)
         };
 
-        _reconnectItem = new ToolStripMenuItem("Реконнект сейчас") { Enabled = false };
+        _reconnectItem = new ToolStripMenuItem(Localization.TrayReconnectNow) { Enabled = false };
         _reconnectItem.Click += (_, _) => ReconnectRequested?.Invoke();
 
-        var settingsItem = new ToolStripMenuItem("Настройки");
-        settingsItem.Click += (_, _) => ShowSettingsRequested?.Invoke();
+        _settingsItem = new ToolStripMenuItem(Localization.TraySettings);
+        _settingsItem.Click += (_, _) => ShowSettingsRequested?.Invoke();
 
-        _openLogItem = new ToolStripMenuItem("Открыть лог игры");
+        _openLogItem = new ToolStripMenuItem(Localization.TrayOpenGameLog);
         _openLogItem.Click += (_, _) => OpenGameLogRequested?.Invoke();
 
-        var exitItem = new ToolStripMenuItem("Выход");
-        exitItem.Click += (_, _) => ExitRequested?.Invoke();
+        _exitItem = new ToolStripMenuItem(Localization.TrayExit);
+        _exitItem.Click += (_, _) => ExitRequested?.Invoke();
 
         menu.Items.Add(_reconnectItem);
-        menu.Items.Add(settingsItem);
+        menu.Items.Add(_settingsItem);
         menu.Items.Add(_openLogItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(exitItem);
+        menu.Items.Add(_exitItem);
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _waitingIcon,
-            Text = TooltipWaiting,
+            Text = Localization.TrayTooltipWaiting,
             ContextMenuStrip = menu,
             Visible = true
         };
@@ -81,6 +81,20 @@ public sealed class TrayController : IDisposable
                 ShowSettingsRequested?.Invoke();
             }
         };
+    }
+
+    /// <summary>Live language switch: relabels the context menu (tooltip refreshes on the next poll).</summary>
+    public void ApplyLanguage()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _reconnectItem.Text = Localization.TrayReconnectNow;
+        _settingsItem.Text = Localization.TraySettings;
+        _openLogItem.Text = Localization.TrayOpenGameLog;
+        _exitItem.Text = Localization.TrayExit;
     }
 
     /// <summary>2 s poll: tooltip, menu availability and status icon follow the controller snapshot.</summary>
@@ -99,22 +113,22 @@ public sealed class TrayController : IDisposable
         if (snapshot.HasLastError)
         {
             icon = _errorIcon;
-            tooltip = TooltipWaiting;
+            tooltip = Localization.TrayTooltipWaiting;
         }
         else if (snapshot.Status == ReconnectStatus.Disconnected)
         {
             icon = _disconnectedIcon;
-            tooltip = "HSReconnector — ожидание переподключения";
+            tooltip = Localization.TrayTooltipReconnecting;
         }
         else if (snapshot.Endpoint is { } endpoint)
         {
             icon = _readyIcon;
-            tooltip = $"HSReconnector — сервер {endpoint.Address}:{endpoint.Port}";
+            tooltip = Localization.TrayTooltipServer($"{endpoint.Address}:{endpoint.Port}");
         }
         else
         {
             icon = _waitingIcon;
-            tooltip = TooltipWaiting;
+            tooltip = Localization.TrayTooltipWaiting;
         }
 
         if (!ReferenceEquals(_notifyIcon.Icon, icon))

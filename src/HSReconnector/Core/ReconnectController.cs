@@ -61,8 +61,11 @@ public sealed record ReconnectAttemptResult(
     int RawSetTcpEntryResult,
     string? UserMessage)
 {
-    public const string NoServerMessage = "Матч-сервер не найден";
-    public const string NoAdminMessage = "Не удалось перезапустить соединение (нет прав администратора)";
+    /// <summary>Localized at fetch time (tray balloon when the trigger fires with no live match connection).</summary>
+    public static string NoServerMessage => Localization.BalloonNoServer;
+
+    /// <summary>Localized at fetch time (tray balloon when SetTcpEntry lacks elevation).</summary>
+    public static string NoAdminMessage => Localization.BalloonNoAdmin;
 }
 
 /// <summary>

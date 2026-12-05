@@ -119,14 +119,33 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}" Text="Путь установки Hearthstone:"/>
+                <TextBlock x:Name="HsPathLabel" Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}"/>
                 <TextBlock x:Name="HsPathText" Grid.Row="0" Grid.Column="1" Text="—" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Игровой сервер:"/>
+                <TextBlock x:Name="ServerLabel" Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
                 <TextBlock x:Name="ServerText" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Text="—"/>
-                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Режим:"/>
+                <TextBlock x:Name="ModeLabel" Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
                 <TextBlock x:Name="ModeText" Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="UNKNOWN"/>
-                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Соединение:"/>
+                <TextBlock x:Name="ConnectionLabel" Grid.Row="3" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
                 <TextBlock x:Name="ConnectionText" Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Text="0 ESTAB"/>
+            </Grid>
+        </Border>
+
+        <!-- Language -->
+        <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="LanguageLabel" Grid.Column="0" Style="{StaticResource MutedText}"/>
+                <ComboBox x:Name="LanguageCombo" Grid.Column="1" SelectedIndex="0"
+                          SelectionChanged="OnLanguageComboChanged"
+                          Background="#0F1115" Foreground="#E6E8EB" BorderBrush="#23272F"
+                          FontFamily="Segoe UI" FontSize="12" Width="160" HorizontalAlignment="Left">
+                    <ComboBoxItem Content="English"/>
+                    <ComboBoxItem Content="Русский"/>
+                </ComboBox>
             </Grid>
         </Border>
 
@@ -134,11 +153,11 @@
         <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
                 CornerRadius="8" Padding="12" Margin="0,12,0,0">
             <StackPanel>
-                <TextBlock Style="{StaticResource MutedText}" Text="Горячая клавиша реконнекта"/>
+                <TextBlock x:Name="HotkeyLabel" Style="{StaticResource MutedText}"/>
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                     <TextBox x:Name="HotkeyBox" Width="130" Text="Ctrl+Alt+R"/>
-                    <Button Content="Применить" Margin="8,0,0,0" Click="OnApplyHotkey"/>
-                    <TextBlock x:Name="HotkeyError" Text="Комбинация занята"
+                    <Button x:Name="ApplyHotkeyButton" Margin="8,0,0,0" Click="OnApplyHotkey"/>
+                    <TextBlock x:Name="HotkeyError"
                                Foreground="#E5484D" Margin="10,0,0,0" VerticalAlignment="Center"
                                Visibility="Collapsed"/>
                 </StackPanel>
@@ -149,22 +168,20 @@
         <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
                 CornerRadius="8" Padding="12" Margin="0,12,0,0">
             <StackPanel>
-                <controls:SwitchToggle x:Name="OverlayToggle" Content="Оверлей-кнопка"
+                <controls:SwitchToggle x:Name="OverlayToggle"
                                        Checked="OnOverlayToggleChanged" Unchecked="OnOverlayToggleChanged"/>
                 <controls:SwitchToggle x:Name="FallbackToggle"
-                                       Content="Аварийный режим (резать последнее соединение, если адрес неизвестен)"
                                        Margin="0,10,0,0"
                                        Checked="OnFallbackToggleChanged" Unchecked="OnFallbackToggleChanged"/>
-                <TextBlock Style="{StaticResource MutedText}" Margin="48,4,0,0"
-                           Text="Если адрес матч-сервера не найден в логах, будет разорвано самое свежее TCP-соединение Hearthstone (кроме портов 443/80/1119). Включайте, только если обычный реконнект не срабатывает."/>
-                <controls:SwitchToggle x:Name="AutoStartToggle" Content="Автозапуск с Windows"
+                <TextBlock x:Name="FallbackHint" Style="{StaticResource MutedText}" Margin="48,4,0,0" TextWrapping="Wrap"/>
+                <controls:SwitchToggle x:Name="AutoStartToggle"
                                        Margin="0,10,0,0"
                                        Checked="OnAutoStartToggleChanged" Unchecked="OnAutoStartToggleChanged"/>
-                <TextBlock Margin="0,12,0,0" Text="Следить за другой папкой игры"/>
+                <TextBlock x:Name="HsDirectoryLabel" Margin="0,12,0,0" TextWrapping="Wrap"/>
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                     <TextBox x:Name="HsDirectoryBox" Width="220" IsReadOnly="True"/>
-                    <Button Content="Обзор…" Margin="8,0,0,0" Click="OnBrowseHsDirectory"/>
-                    <Button Content="Сбросить" Margin="8,0,0,0" Click="OnResetHsDirectory"/>
+                    <Button x:Name="BrowseButton" Margin="8,0,0,0" Click="OnBrowseHsDirectory"/>
+                    <Button x:Name="ResetDirButton" Margin="8,0,0,0" Click="OnResetHsDirectory"/>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -175,12 +192,12 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Content="Сбросить позицию оверлея" Margin="0,0,4,0" Click="OnResetOverlayPosition"/>
-            <Button Grid.Column="1" Content="Открыть логи приложения" Margin="4,0,0,0" Click="OnOpenAppLogs"/>
+            <Button x:Name="ResetOverlayPosButton" Margin="0,0,4,0" Click="OnResetOverlayPosition"/>
+            <Button x:Name="OpenAppLogsButton" Grid.Column="1" Margin="4,0,0,0" Click="OnOpenAppLogs"/>
         </Grid>
 
         <!-- Event log -->
-        <TextBlock Style="{StaticResource MutedText}" Margin="0,14,0,4" Text="Журнал событий"/>
+        <TextBlock x:Name="EventLogLabel" Style="{StaticResource MutedText}" Margin="0,14,0,4"/>
         <TextBox x:Name="EventLogBox"
                  Height="180" IsReadOnly="True"
                  FontFamily="Consolas" FontSize="11"

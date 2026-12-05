@@ -27,6 +27,9 @@ public sealed class AppSettings
 
     public bool AutoStart { get; set; }
 
+    /// <summary>UI language code: "en" (default) or "ru".</summary>
+    public string Language { get; set; } = "en";
+
     /// <summary>Explicit Hearthstone install directory override; null = auto-detect.</summary>
     public string? HsDirectory { get; set; }
 
@@ -64,6 +67,11 @@ public sealed class AppSettings
             if (string.IsNullOrWhiteSpace(settings.Hotkey))
             {
                 settings.Hotkey = "Ctrl+Alt+R";
+            }
+
+            if (string.IsNullOrWhiteSpace(settings.Language))
+            {
+                settings.Language = "en";
             }
 
             return settings;
