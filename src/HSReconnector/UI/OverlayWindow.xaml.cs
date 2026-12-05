@@ -30,7 +30,7 @@ public partial class OverlayWindow : Window
     private bool _isDragging;
     private bool _isDisconnected;
     private bool _mouseDown;
-    private Point _dragStartPoint;
+    private Point _dragStartCursor;
     private double _dragOriginLeft;
     private double _dragOriginTop;
 
@@ -211,7 +211,9 @@ public partial class OverlayWindow : Window
 
         _mouseDown = true;
         _isDragging = false;
-        _dragStartPoint = e.GetPosition(this);
+        // Anchor on the GLOBAL cursor position: window-relative coordinates move with
+        // the window itself, which turns the drag into a feedback loop (jerky, half-speed).
+        _dragStartCursor = GetCursorDip();
         _dragOriginLeft = Left;
         _dragOriginTop = Top;
         RootBorder.CaptureMouse();
@@ -225,9 +227,9 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        var position = e.GetPosition(this);
-        var dx = position.X - _dragStartPoint.X;
-        var dy = position.Y - _dragStartPoint.Y;
+        var cursor = GetCursorDip();
+        var dx = cursor.X - _dragStartCursor.X;
+        var dy = cursor.Y - _dragStartCursor.Y;
 
         if (!_isDragging
             && Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance
@@ -250,6 +252,10 @@ public partial class OverlayWindow : Window
         }
 
         _mouseDown = false;
+        // Capture the flag BEFORE releasing: ReleaseMouseCapture synchronously raises
+        // LostMouseCapture, whose handler resets _isDragging — reading it after would
+        // treat every drag as a click.
+        var wasDragging = _isDragging;
         if (RootBorder.IsMouseCaptured)
         {
             RootBorder.ReleaseMouseCapture();
@@ -257,7 +263,7 @@ public partial class OverlayWindow : Window
 
         e.Handled = true;
 
-        if (_isDragging)
+        if (wasDragging)
         {
             // Drag end: persist the new position.
             _settings.OverlayX = Left;
@@ -271,6 +277,19 @@ public partial class OverlayWindow : Window
         {
             ReconnectRequested?.Invoke();
         }
+    }
+
+    /// <summary>Global cursor position converted to DIPs via this window's DPI transform.</summary>
+    private Point GetCursorDip()
+    {
+        if (!Win32.GetCursorPos(out var pt))
+        {
+            return new Point(Left, Top);
+        }
+
+        var fromDevice = (PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice)
+            ?? Matrix.Identity;
+        return new Point(pt.X * fromDevice.M11, pt.Y * fromDevice.M22);
     }
 
     private void OnRootLostMouseCapture(object sender, MouseEventArgs e)
