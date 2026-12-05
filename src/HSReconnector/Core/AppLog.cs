@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
 
@@ -16,7 +15,7 @@ public static class AppLog
 
     private static readonly object Gate = new();
     private static readonly Queue<string> Ring = new();
-    private static readonly ConcurrentQueue<Action<string>> Subscribers = new();
+    private static readonly List<Action<string>> Subscribers = new();
 
     public static readonly string LogDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HSReconnector");
@@ -27,8 +26,20 @@ public static class AppLog
     /// <summary>Raised (on the logging thread) for every appended line. Used by the settings window.</summary>
     public static event Action<string>? LineAppended
     {
-        add => Subscribers.Enqueue(value!);
-        remove => PruneSubscriber(value!);
+        add
+        {
+            lock (Gate)
+            {
+                Subscribers.Add(value!);
+            }
+        }
+        remove
+        {
+            lock (Gate)
+            {
+                _ = Subscribers.Remove(value!);
+            }
+        }
     }
 
     public static void Debug(string message) => Append("DEBUG", message);
@@ -48,24 +59,6 @@ public static class AppLog
         }
     }
 
-    private static void PruneSubscriber(Action<string> handler)
-    {
-        // ConcurrentQueue has no removal; drain into a fresh local set and re-enqueue.
-        var remaining = new List<Action<string>>();
-        while (Subscribers.TryDequeue(out var subscriber))
-        {
-            if (!subscriber.Equals(handler))
-            {
-                remaining.Add(subscriber);
-            }
-        }
-
-        foreach (var subscriber in remaining)
-        {
-            Subscribers.Enqueue(subscriber);
-        }
-    }
-
     private static void Append(string level, string message)
     {
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}";
@@ -77,19 +70,19 @@ public static class AppLog
             {
                 Ring.Dequeue();
             }
-        }
 
-        TryAppendToFile(line + Environment.NewLine);
+            TryAppendToFile(line + Environment.NewLine);
 
-        foreach (var subscriber in Subscribers)
-        {
-            try
+            foreach (var subscriber in Subscribers)
             {
-                subscriber(line);
-            }
-            catch
-            {
-                // A broken subscriber must never take the app down.
+                try
+                {
+                    subscriber(line);
+                }
+                catch
+                {
+                    // A broken subscriber must never take the app down.
+                }
             }
         }
     }

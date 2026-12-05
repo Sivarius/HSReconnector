@@ -1,0 +1,268 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using HSReconnector.Core;
+using HSReconnector.Native;
+
+namespace HSReconnector.UI;
+
+/// <summary>
+/// The in-game reconnect button: borderless, transparent, topmost and non-activating
+/// (WS_EX_NOACTIVATE) so clicking it never steals focus from the game. Left-click triggers
+/// the reconnect; left-drag moves the button (manual mouse capture, never DragMove) and
+/// persists the position into settings.
+/// </summary>
+public partial class OverlayWindow : Window
+{
+    private const string ReadyText = "⟳ РЕКОННЕКТ";
+    private const string DisconnectedText = "ОТКЛЮЧЕНО…";
+
+    private static readonly Brush PanelBrush = Frozen("#16191F");
+    private static readonly Brush BorderBrushNormal = Frozen("#23272F");
+    private static readonly Brush BorderBrushHover = Frozen("#6E8BFF");
+    private static readonly Brush BorderBrushDisconnected = Frozen("#E5484D");
+    private static readonly Brush TextBrush = Frozen("#E6E8EB");
+
+    private readonly AppSettings _settings;
+
+    private bool _isHovered;
+    private bool _isDragging;
+    private bool _isDisconnected;
+    private bool _mouseDown;
+    private Point _dragStartPoint;
+    private double _dragOriginLeft;
+    private double _dragOriginTop;
+
+    /// <summary>Raised on click (not drag).</summary>
+    public event Action? ReconnectRequested;
+
+    public OverlayWindow(AppSettings settings)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        InitializeComponent();
+        SourceInitialized += OnSourceInitialized;
+    }
+
+    private static Brush Frozen(string hex)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var exStyle = Win32.GetWindowLong(hwnd, Win32.GWL_EXSTYLE);
+        _ = Win32.SetWindowLong(hwnd, Win32.GWL_EXSTYLE,
+            exStyle | Win32.WS_EX_NOACTIVATE | Win32.WS_EX_TOOLWINDOW | Win32.WS_EX_TOPMOST);
+        _ = Win32.SetWindowPos(hwnd, Win32.HWND_TOPMOST, 0, 0, 0, 0,
+            Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+    }
+
+    /// <summary>
+    /// 2 s poll. Visibility per spec: OverlayEnabled AND endpoint known AND (GAMEPLAY or live
+    /// ESTAB &gt; 0); during the 20 s disconnect window the button stays visible, locked,
+    /// showing "ОТКЛЮЧЕНО…" with a danger border. Hidden otherwise (game closed included).
+    /// </summary>
+    public void UpdateSnapshot(ControllerSnapshot snapshot)
+    {
+        _isDisconnected = snapshot.Status == ReconnectStatus.Disconnected;
+
+        var visible = _settings.OverlayEnabled
+            && (_isDisconnected
+                || (snapshot.Endpoint is not null && snapshot.IsReconnectAvailable));
+
+        if (visible)
+        {
+            ApplyVisuals(_isDisconnected);
+            if (!IsVisible)
+            {
+                ApplyPositionFromSettings();
+                Show();
+            }
+        }
+        else if (IsVisible)
+        {
+            Hide();
+        }
+    }
+
+    private void ApplyVisuals(bool disconnected)
+    {
+        OverlayText.Text = disconnected ? DisconnectedText : ReadyText;
+        RootBorder.Background = PanelBrush;
+        RootBorder.BorderBrush = disconnected
+            ? BorderBrushDisconnected
+            : _isHovered ? BorderBrushHover : BorderBrushNormal;
+        RootBorder.Cursor = disconnected ? Cursors.Arrow : Cursors.Hand;
+        RootBorder.IsHitTestVisible = !disconnected;
+    }
+
+    /// <summary>Persisted position wins; otherwise the default spot next to the Hearthstone window.</summary>
+    public void ApplyPositionFromSettings()
+    {
+        if (_settings.OverlayX is { } x && _settings.OverlayY is { } y)
+        {
+            Left = x;
+            Top = y;
+        }
+        else
+        {
+            var (left, top) = ComputeDefaultPosition();
+            Left = left;
+            Top = top;
+        }
+
+        ClampToScreen();
+    }
+
+    /// <summary>Keeps the button on a visible monitor (settings could be stale after unplugging one).</summary>
+    private void ClampToScreen()
+    {
+        const double margin = 4;
+        var minX = SystemParameters.VirtualScreenLeft + margin;
+        var minY = SystemParameters.VirtualScreenTop + margin;
+        var maxX = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width - margin;
+        var maxY = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - Height - margin;
+
+        if (Left < minX)
+        {
+            Left = minX;
+        }
+        else if (Left > maxX)
+        {
+            Left = Math.Max(minX, maxX);
+        }
+
+        if (Top < minY)
+        {
+            Top = minY;
+        }
+        else if (Top > maxY)
+        {
+            Top = Math.Max(minY, maxY);
+        }
+    }
+
+    /// <summary>
+    /// Hearthstone window rect (class UnityWndClass, physical px) converted to DIPs; fallback:
+    /// primary work area. Default: right edge minus 190 px, top plus 90 px.
+    /// </summary>
+    private (double Left, double Top) ComputeDefaultPosition()
+    {
+        var hwnd = Win32.FindWindow(Win32.HearthstoneWindowClassName, null);
+        if (hwnd != IntPtr.Zero && Win32.GetWindowRect(hwnd, out var rect) && rect.Width > 0 && rect.Height > 0)
+        {
+            var source = PresentationSource.FromVisual(this);
+            var fromDevice = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+            var rightDip = rect.Right * fromDevice.M11;
+            var topDip = rect.Top * fromDevice.M22;
+            return (rightDip - 190, topDip + 90);
+        }
+
+        var workArea = SystemParameters.WorkArea;
+        return (workArea.Right - 190, workArea.Top + 90);
+    }
+
+    private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_isDisconnected)
+        {
+            return;
+        }
+
+        _mouseDown = true;
+        _isDragging = false;
+        _dragStartPoint = e.GetPosition(this);
+        _dragOriginLeft = Left;
+        _dragOriginTop = Top;
+        RootBorder.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void OnRootMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_mouseDown || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var position = e.GetPosition(this);
+        var dx = position.X - _dragStartPoint.X;
+        var dy = position.Y - _dragStartPoint.Y;
+
+        if (!_isDragging
+            && Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        _isDragging = true;
+        Left = _dragOriginLeft + dx;
+        Top = _dragOriginTop + dy;
+        e.Handled = true;
+    }
+
+    private void OnRootMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_mouseDown)
+        {
+            return;
+        }
+
+        _mouseDown = false;
+        if (RootBorder.IsMouseCaptured)
+        {
+            RootBorder.ReleaseMouseCapture();
+        }
+
+        e.Handled = true;
+
+        if (_isDragging)
+        {
+            // Drag end: persist the new position.
+            _settings.OverlayX = Left;
+            _settings.OverlayY = Top;
+            _settings.Save();
+            AppLog.Info($"позиция оверлея сохранена: {Left:0.#}, {Top:0.#}");
+            return;
+        }
+
+        if (!_isDisconnected)
+        {
+            ReconnectRequested?.Invoke();
+        }
+    }
+
+    private void OnRootLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        _mouseDown = false;
+        _isDragging = false;
+    }
+
+    private void OnRootMouseEnter(object sender, MouseEventArgs e)
+    {
+        _isHovered = true;
+        if (!_isDisconnected)
+        {
+            RootBorder.BorderBrush = BorderBrushHover;
+        }
+    }
+
+    private void OnRootMouseLeave(object sender, MouseEventArgs e)
+    {
+        _isHovered = false;
+        if (!_isDisconnected)
+        {
+            RootBorder.BorderBrush = BorderBrushNormal;
+        }
+    }
+}

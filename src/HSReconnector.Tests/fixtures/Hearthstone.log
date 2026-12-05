@@ -1,0 +1,6 @@
+I 18:45:38.8481863 [GameNetLogger] Network.GotoGameServe() - address= 5.42.177.91:3724, game=1459, client=143698698, spectateKey=CDDiGL reconnecting=False
+I 18:45:38.8481863 TcpConnection - possible ip address: 5.42.177.91
+I 18:45:40.5916010 [LuckyDraw] LuckyDrawManager status: Requested lucky draw data from Hearthstone server. Waiting for a response...
+I 18:45:46.1155458 [LuckyDraw] Lucky Draw Box 90 status: Initializing. Creating lucky draw box state from Hearthstone server response.
+D 21:12:34.567890 Network.GotoGameServer() - address=24.105.29.1:3724
+I 18:57:14.7787416 [GameNetLogger] Network.GotoGameServe() - address= 5.42.177.101:3724, game=1512, client=143698698, spectateKey=KHBDcg reconnecting=True

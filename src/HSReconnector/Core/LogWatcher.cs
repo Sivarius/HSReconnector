@@ -15,7 +15,15 @@ public sealed class LogWatcher : IDisposable
 {
     public const int FilePollMilliseconds = 250;
     public const int SessionCheckMilliseconds = 2000;
-    public const int InitialTailBytes = 128 * 1024;
+
+    /// <summary>
+    /// Hearthstone.log grows fast (1 MB over one long session is normal) while the
+    /// GotoGameServe line sits near the top of the file — the attach window must be big.
+    /// </summary>
+    public const int HearthstoneTailBytes = 4 * 1024 * 1024;
+
+    /// <summary>LoadingScreen.log is tiny and dense; a small window is enough.</summary>
+    public const int SceneTailBytes = 128 * 1024;
 
     private readonly Func<string?> _installDirectoryResolver;
     private readonly object _gate = new();
@@ -197,9 +205,10 @@ public sealed class LogWatcher : IDisposable
         AppLog.Info($"сессия логов: {Path.GetFileName(sessionDirectory)}");
         if (tail)
         {
-            // Mid-match start: read the last 128 KB of each file once.
-            _hearthstoneLogOffset = TailRead(_hearthstoneLogPath, HandleHearthstoneLine);
-            _loadingScreenLogOffset = TailRead(_loadingScreenLogPath, HandleLoadingScreenLine);
+            // Mid-match start: read the tail of each file once (the endpoint line can sit
+            // near the top of a long-grown Hearthstone.log, hence the wide window).
+            _hearthstoneLogOffset = TailRead(_hearthstoneLogPath, HandleHearthstoneLine, HearthstoneTailBytes);
+            _loadingScreenLogOffset = TailRead(_loadingScreenLogPath, HandleLoadingScreenLine, SceneTailBytes);
         }
 
         SessionDirectoryChanged?.Invoke(sessionDirectory);
@@ -283,8 +292,8 @@ public sealed class LogWatcher : IDisposable
         }
     }
 
-    /// <summary>Reads the last <see cref="InitialTailBytes"/> of a file, skipping the partial first line.</summary>
-    private static long TailRead(string? path, Action<string> lineHandler)
+    /// <summary>Reads the last <paramref name="tailBytes"/> of a file, skipping the partial first line.</summary>
+    private static long TailRead(string? path, Action<string> lineHandler, int tailBytes)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -294,7 +303,7 @@ public sealed class LogWatcher : IDisposable
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            var start = Math.Max(0, stream.Length - InitialTailBytes);
+            var start = Math.Max(0, stream.Length - tailBytes);
             stream.Seek(start, SeekOrigin.Begin);
 
             int firstNewline;

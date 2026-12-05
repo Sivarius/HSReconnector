@@ -1,0 +1,6 @@
+D 18:44:38.5094682 LoadingScreen.OnScenePreUnload() - prevMode=HUB nextMode=BACON m_phase=INVALID
+D 18:44:42.6101048 LoadingScreen.OnSceneLoaded() - prevMode=HUB currMode=BACON
+D 18:44:42.6101048 LoadingScreen.OnSceneLoaded() - END - INVALID != Phase.WAITING_FOR_SCENE_LOAD
+D 18:45:39.5056544 LoadingScreen.OnScenePreUnload() - prevMode=BACON nextMode=GAMEPLAY m_phase=WAITING_FOR_SCENE_UNLOAD
+D 18:45:42.0212977 LoadingScreen.OnSceneLoaded() - prevMode=BACON currMode=GAMEPLAY
+D 18:45:47.0383805 LoadingScreen.FinishPreviousScene()

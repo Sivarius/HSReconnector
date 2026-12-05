@@ -1,0 +1,190 @@
+<Window x:Class="HSReconnector.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:HSReconnector.UI.Controls"
+        Title="HSReconnector"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Background="#0F1115"
+        ShowInTaskbar="True"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Closing="OnClosing">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6E8EB"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="MutedText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="#8B9199"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#E6E8EB"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#6E8BFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="#E6E8EB"/>
+            <Setter Property="Background" Value="#0F1115"/>
+            <Setter Property="BorderBrush" Value="#23272F"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="CaretBrush" Value="#E6E8EB"/>
+        </Style>
+        <Style TargetType="{x:Type controls:SwitchToggle}">
+            <Setter Property="Foreground" Value="#E6E8EB"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type controls:SwitchToggle}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="Track" Width="38" Height="20" CornerRadius="10"
+                                    Background="#23272F" BorderBrush="#2E333B" BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <Border x:Name="Thumb" Width="14" Height="14" CornerRadius="7"
+                                        Background="#8B9199" HorizontalAlignment="Left" Margin="2,2,0,2"/>
+                            </Border>
+                            <ContentPresenter Content="{TemplateBinding Content}" Margin="10,0,0,0"
+                                              VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#6E8BFF"/>
+                                <Setter TargetName="Thumb" Property="Background" Value="#0F1115"/>
+                                <Setter TargetName="Thumb" Property="Margin" Value="22,2,0,2"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#6E8BFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="16,14">
+        <!-- Header -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="HSReconnector" FontSize="16" FontWeight="SemiBold"/>
+            <Ellipse x:Name="StatusDot" Grid.Column="1" Width="10" Height="10"
+                     Fill="#8B9199" VerticalAlignment="Center" ToolTip="игра не найдена"/>
+        </Grid>
+
+        <!-- Status -->
+        <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}" Text="Путь установки Hearthstone:"/>
+                <TextBlock x:Name="HsPathText" Grid.Row="0" Grid.Column="1" Text="—" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Игровой сервер:"/>
+                <TextBlock x:Name="ServerText" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Text="—"/>
+                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Режим:"/>
+                <TextBlock x:Name="ModeText" Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="UNKNOWN"/>
+                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource MutedText}" Margin="0,6,0,0" Text="Соединение:"/>
+                <TextBlock x:Name="ConnectionText" Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Text="0 ESTAB"/>
+            </Grid>
+        </Border>
+
+        <!-- Hotkey -->
+        <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <StackPanel>
+                <TextBlock Style="{StaticResource MutedText}" Text="Горячая клавиша реконнекта"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBox x:Name="HotkeyBox" Width="130" Text="Ctrl+Alt+R"/>
+                    <Button Content="Применить" Margin="8,0,0,0" Click="OnApplyHotkey"/>
+                    <TextBlock x:Name="HotkeyError" Text="Комбинация занята"
+                               Foreground="#E5484D" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Visibility="Collapsed"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Toggles -->
+        <Border Background="#16191F" BorderBrush="#23272F" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <StackPanel>
+                <controls:SwitchToggle x:Name="OverlayToggle" Content="Оверлей-кнопка"
+                                       Checked="OnOverlayToggleChanged" Unchecked="OnOverlayToggleChanged"/>
+                <controls:SwitchToggle x:Name="FallbackToggle"
+                                       Content="Аварийный режим (резать последнее соединение, если адрес неизвестен)"
+                                       Margin="0,10,0,0"
+                                       Checked="OnFallbackToggleChanged" Unchecked="OnFallbackToggleChanged"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="48,4,0,0"
+                           Text="Если адрес матч-сервера не найден в логах, будет разорвано самое свежее TCP-соединение Hearthstone (кроме портов 443/80/1119). Включайте, только если обычный реконнект не срабатывает."/>
+                <controls:SwitchToggle x:Name="AutoStartToggle" Content="Автозапуск с Windows"
+                                       Margin="0,10,0,0"
+                                       Checked="OnAutoStartToggleChanged" Unchecked="OnAutoStartToggleChanged"/>
+                <TextBlock Margin="0,12,0,0" Text="Следить за другой папкой игры"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBox x:Name="HsDirectoryBox" Width="220" IsReadOnly="True"/>
+                    <Button Content="Обзор…" Margin="8,0,0,0" Click="OnBrowseHsDirectory"/>
+                    <Button Content="Сбросить" Margin="8,0,0,0" Click="OnResetHsDirectory"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Buttons row -->
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="Сбросить позицию оверлея" Margin="0,0,4,0" Click="OnResetOverlayPosition"/>
+            <Button Grid.Column="1" Content="Открыть логи приложения" Margin="4,0,0,0" Click="OnOpenAppLogs"/>
+        </Grid>
+
+        <!-- Event log -->
+        <TextBlock Style="{StaticResource MutedText}" Margin="0,14,0,4" Text="Журнал событий"/>
+        <TextBox x:Name="EventLogBox"
+                 Height="180" IsReadOnly="True"
+                 FontFamily="Consolas" FontSize="11"
+                 TextWrapping="NoWrap" AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+    </StackPanel>
+</Window>
