@@ -1,83 +1,83 @@
 # HSReconnector
 
-Автономный реконнектор для Hearthstone — без Hearthstone Deck Tracker.
+**[Русская версия](README.ru.md)** · **[Download v1.0.0 (Windows x64, no install)](https://github.com/Sivarius/HSReconnector/releases/latest)**
 
-HDT отключил поддержку плагинов 30 ноября 2026, и плагин HDT-Reconnector перестал
-запускаться. Эта утилита делает то же самое, но сама по себе: лежит в трее, следит
-за логами игры, и по хоткею / кнопке-оверлею мгновенно «рвёт» TCP-соединение с
-матч-сервером. Клиент сам переподключается в текущий матч, прокручивая все
-накопившиеся анимации (эффекты карт, призывы, Yogg и т.п.).
+A portable Windows app that **reconnects you to your current Hearthstone match in one click** —
+skip queued battle animations (battlecries, shuffles, Yogg…), or recover from a lag spike
+without restarting the game client. Works in every game mode, including Battlegrounds.
 
-## Как это работает
+> Hearthstone Deck Tracker dropped its plugin system on November 30, 2026, which killed the
+> **HDT-Reconnector** plugin. HSReconnector is a standalone successor: no Deck Tracker, no
+> plugin loader — just run the exe.
 
-1. **Пассивное чтение логов.** Современный Hearthstone сам пишет логи в
-   `<папка игры>\Logs\Hearthstone_ГГГГ_ММ_ДД_...\`. Утилита хвостом читает два файла:
-   - `Hearthstone.log` — строка входа в матч
-     `Network.GotoGameServe() - address= 5.42.177.91:3724, game=1459...` → адрес матч-сервера
-     (после миграции на Unity тег пишется без «r»; регэкс терпит оба варианта);
-   - `LoadingScreen.log` — сцены (`currMode=GAMEPLAY` и т.п.).
-   Никакой `log.config` писать не нужно, файлы игры не изменяются вообще.
-2. **Разрыв соединения на уровне ОС.** По триггеру утилита находит в системной
-   TCP-таблице (`GetExtendedTcpTable`) установленное соединение процесса `Hearthstone.exe`
-   с этим адресом и убивает его через `SetTcpEntry(MIB_TCP_STATE_DELETE_TCB)` —
-   требуются права администратора. С точки зрения клиента это обычный обрыв сети:
-   ни инъекций, ни хуков, ни правок процесса игры.
-3. Клиент видит обрыв и сам реконнектится в текущий матч (строка
-   `GotoGameServe... reconnecting=True` в логе). Кнопка/статус возвращаются в готовность.
+## How it works
 
-## Использование
+1. **Passive log reading.** Modern Hearthstone (including the post-Unity builds) writes logs
+   by default into `<install>\Logs\Hearthstone_YYYY_MM_DD_HH_MM_SS\`. The app tails two files:
+   - `Hearthstone.log` — the match-server line
+     `Network.GotoGameServe() - address= 5.42.177.91:3724, game=1459...` (the tag lost its
+     trailing "r" after the Unity migration; the parser tolerates both forms);
+   - `LoadingScreen.log` — scene transitions (`currMode=GAMEPLAY`, `BACON`, `HUB`, ...).
+   No `log.config` needed. Nothing is ever written into the game's directory.
+2. **OS-level connection cut.** On trigger, the app finds the ESTABLISHED TCP connection
+   owned by `Hearthstone.exe` pointing at the captured match server
+   (`GetExtendedTcpTable`) and kills it with `SetTcpEntry(MIB_TCP_STATE_DELETE_TCB)`.
+   Requires administrator rights (UAC prompt). No injection, no hooks, no game-file
+   modification — to the client it looks like an ordinary network blip.
+3. The client auto-reconnects into the running match and fast-forwards all pending
+   animations. The button status returns to ready as soon as the client's reconnect line
+   appears in the log (max 20 s).
 
-1. Запустите `HSReconnector.exe` (согласитесь с UAC — нужен админ для `SetTcpEntry`).
-2. Зайдите в матч.
-3. Реконнект: хоткей **Ctrl+Alt+R** или кнопка «⟳ РЕКОННЕКТ» поверх игры
-   (кнопку можно перетаскивать; клик по ней не крадёт фокус у игры).
+## Usage
 
-Кнопка появляется, когда адрес сервера получен и вы в матче (или соединение живо).
-Пока идёт переподключение (до 20 с), кнопка залочена.
+1. Run `HSReconnector.exe` and accept the UAC prompt (needed for `SetTcpEntry`).
+2. Enter a match.
+3. Reconnect: the global hotkey (**Ctrl+Alt+R** by default) or the **⟳ RECONNECT** overlay
+   button on top of the game window. The button is drag-and-droppable and clicking it never
+   steals focus from the game.
 
-Меню трея: «Реконнект сейчас», «Настройки», «Открыть лог игры», «Выход».
-В настройках: смена хоткея, вкл/выкл оверлея, автозапуск, «аварийный режим»
-(резать самое свежее соединение Hearthstone, если адрес сервера не найден —
-по умолчанию выключен, использует только в крайнем случае, порты 443/80/1119
-Battle.net/web исключены).
+The button only shows when a match server is known and you're in a match (or the connection
+is alive). While the client is reconnecting (up to 20 s) the button is locked.
 
-## Известные ограничения
+Tray menu: *Reconnect now · Settings · Open game log · Exit*. The settings window (dark,
+RU) has a hotkey editor, overlay on/off, autostart with Windows, and an emergency fallback
+mode (cut the newest Hearthstone TCP connection when the server address is unknown — off by
+default, Battle.net/web ports 443/80/1119 are always excluded).
 
-- **Игровые ускорители/VPN с проксированием**: если трафик Hearthstone заворачивается
-  через локальный прокси, утилита может не найти соединение — исключите игру из
-  ускорителя.
-- После нескольких реконнектов подряд клиент может упасть — это баг самой игры
-  (был и у оригинального плагина).
-- Полноэкранный (exclusive) режим игры перекрывает оверлей — используйте хоткей
-  или безрамочный (borderless) режим.
-- **Статус честно:** манипуляция своей сетью извне процесса игры, как и у
-  исходного плагина, формально в серой зоне ToS Blizzard. Инъекций и правок
-  клиента нет; решение о риске за вами.
+## Known limitations
 
-## Сборка
+- **Exclusive fullscreen** hides the overlay (Windows can't draw over it) — use the hotkey,
+  or switch the game to windowed/borderless mode.
+- **Gaming accelerators / VPNs** that proxy Hearthstone traffic break the process-to-socket
+  match — exclude the game from the accelerator.
+- Several reconnects in a row can crash the client — a long-standing game bug, present with
+  the original plugin too.
+- **Honest ToS note:** this manipulates your own network from outside the game process, the
+  same approach the original plugin used for years. No game tampering — the risk call is yours.
 
-Требуется .NET SDK 9.
+## Build
+
+Requires the .NET 9 SDK.
 
 ```
 dotnet build src/HSReconnector -c Release
 dotnet test  src/HSReconnector.Tests -c Release
-publish.cmd   # → publish\HSReconnector.exe (single-file, self-contained)
+publish.cmd   # -> publish\HSReconnector.exe (single-file, self-contained)
 ```
 
-Диагностический прогон без запуска приложения (без UAC, читает реальные логи):
+Diagnostic run without UAC (reads your real logs and probes the TCP chain):
 
 ```
 dotnet run --project src/HSReconnector.Harness -c Release
 ```
 
-Логи приложения: `%LocalAppData%\HSReconnector\hsreconnector.log`,
-настройки: `%LocalAppData%\HSReconnector\settings.json`.
+App log: `%LocalAppData%\HSReconnector\hsreconnector.log` · settings: `%LocalAppData%\HSReconnector\settings.json`.
 
-## Кредиты
+## Credits
 
-- **haoruan/HDT-Reconnector** (Apache-2.0) — исходный плагин HDT: механика разрыва
-  TCP, layouts структур iphlpapi, подход к чтению логов.
-- **testd1111/HS-Reconnector** (MIT) — референс автономной реализации: оверлей,
-  трей, локатор установки.
+- **[haoruan/HDT-Reconnector](https://github.com/haoruan/HDT-Reconnector)** (Apache-2.0) —
+  the original HDT plugin: TCP-kill mechanics, iphlpapi struct layouts, log-tail approach.
+- **[testd1111/HS-Reconnector](https://github.com/testd1111/HS-Reconnector)** (MIT) — a
+  standalone reference implementation: overlay exstyles, install-dir detection, tray patterns.
 
-См. `THIRD_PARTY_NOTICES.md`. Лицензия проекта — Apache-2.0.
+See `THIRD_PARTY_NOTICES.md`. License: Apache-2.0.
